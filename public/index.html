@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Froskemannen – Spør om frosker!</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Nunito', sans-serif;
+      background: linear-gradient(150deg, #d1fae5 0%, #a7f3d0 45%, #6ee7b7 100%);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 28px 16px 52px;
+      gap: 4px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 10px;
+    }
+
+    h1 {
+      font-size: clamp(1.9rem, 6vw, 2.9rem);
+      font-weight: 900;
+      color: #15803d;
+      text-shadow: 2px 3px 0 rgba(255, 255, 255, 0.55);
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      font-size: clamp(0.95rem, 2.5vw, 1.2rem);
+      color: #166534;
+      font-weight: 700;
+      margin-top: 5px;
+    }
+
+    /* ── Frog scene ─────────────────────────────────── */
+    .frog-scene {
+      position: relative;
+      width: 100%;
+      max-width: 380px;
+      margin: 0 auto;
+    }
+
+    .frog-scene svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      filter: drop-shadow(0 12px 28px rgba(0, 90, 0, 0.22));
+      animation: float 5s ease-in-out infinite;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50%       { transform: translateY(-10px); }
+    }
+
+    /* Input overlaid on the frog's mouth */
+    #question {
+      position: absolute;
+      top:    55%;
+      left:   28%;
+      width:  44%;
+      height: 11%;
+      background: rgba(100, 0, 38, 0.72);
+      border: 2px solid rgba(255, 255, 255, 0.38);
+      border-radius: 8px;
+      color: white;
+      font-family: 'Nunito', sans-serif;
+      font-size: 16px;   /* 16 px = no iOS auto-zoom */
+      font-weight: 700;
+      padding: 0 9px;
+      outline: none;
+      cursor: text;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    #question::placeholder {
+      color: rgba(255, 210, 220, 0.68);
+      font-weight: 400;
+    }
+
+    #question:focus {
+      border-color: rgba(255, 255, 255, 0.72);
+      box-shadow: 0 0 0 3px rgba(255, 80, 120, 0.28);
+    }
+
+    /* ── Send button ────────────────────────────────── */
+    .send-area {
+      display: flex;
+      justify-content: center;
+      margin-top: -14px;
+      margin-bottom: 22px;
+      position: relative;
+      z-index: 1;
+    }
+
+    #sendBtn {
+      background: #16a34a;
+      color: white;
+      border: none;
+      border-radius: 50px;
+      padding: 14px 40px;
+      font-size: clamp(1rem, 3vw, 1.2rem);
+      font-weight: 900;
+      font-family: 'Nunito', sans-serif;
+      cursor: pointer;
+      box-shadow: 0 4px 16px rgba(22, 163, 74, 0.45);
+      transition: transform 0.15s, box-shadow 0.15s, background 0.15s;
+      letter-spacing: 0.03em;
+    }
+
+    #sendBtn:hover:not(:disabled) {
+      background: #15803d;
+      transform: translateY(-3px);
+      box-shadow: 0 8px 22px rgba(22, 163, 74, 0.5);
+    }
+
+    #sendBtn:active:not(:disabled) {
+      transform: translateY(-1px);
+    }
+
+    #sendBtn:disabled {
+      opacity: 0.62;
+      cursor: not-allowed;
+    }
+
+    /* ── Response area ──────────────────────────────── */
+    .response-area {
+      width: 100%;
+      max-width: 430px;
+      min-height: 56px;
+    }
+
+    #loading {
+      display: none;
+      text-align: center;
+      color: #15803d;
+      font-weight: 700;
+      font-size: 1.1rem;
+      padding: 8px 0;
+    }
+
+    #loading.show { display: block; }
+
+    .dot {
+      display: inline-block;
+      animation: blink 1.4s infinite;
+    }
+    .dot:nth-child(2) { animation-delay: 0.22s; }
+    .dot:nth-child(3) { animation-delay: 0.44s; }
+
+    @keyframes blink {
+      0%, 65%, 100% { opacity: 0; }
+      32%            { opacity: 1; }
+    }
+
+    #answerCard {
+      display: none;
+      background: white;
+      border-radius: 22px;
+      padding: 22px 26px;
+      box-shadow: 0 8px 32px rgba(0, 100, 0, 0.13);
+    }
+
+    #answerCard.show {
+      display: block;
+      animation: slideUp 0.35s ease;
+    }
+
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .answer-label {
+      font-size: 0.78rem;
+      font-weight: 900;
+      color: #16a34a;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      margin-bottom: 10px;
+    }
+
+    #answerText {
+      font-size: 1.1rem;
+      line-height: 1.68;
+      color: #14532d;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>🐸 Froskemannen</h1>
+  <p class="subtitle">Skriv et spørsmål om frosker i munnen min!</p>
+</header>
+
+<!-- ── Frog SVG + overlaid input ───────────────────── -->
+<div class="frog-scene">
+  <svg viewBox="0 0 400 380" xmlns="http://www.w3.org/2000/svg"
+       role="img" aria-label="En stor illustrert frosk med åpen munn">
+
+    <!-- Ground shadow -->
+    <ellipse cx="200" cy="377" rx="132" ry="7" fill="rgba(0,100,0,0.16)"/>
+
+    <!-- Main body -->
+    <ellipse cx="200" cy="240" rx="153" ry="130" fill="#4ADE80"/>
+
+    <!-- Eye bumps (popping up on top of head) -->
+    <ellipse cx="148" cy="107" rx="51" ry="49" fill="#4ADE80"/>
+    <ellipse cx="252" cy="107" rx="51" ry="49" fill="#4ADE80"/>
+
+    <!-- Lighter belly -->
+    <ellipse cx="200" cy="268" rx="100" ry="70" fill="#BBF7D0"/>
+
+    <!-- Arms -->
+    <ellipse cx="65"  cy="294" rx="34" ry="22" fill="#4ADE80" transform="rotate(-22 65 294)"/>
+    <ellipse cx="335" cy="294" rx="34" ry="22" fill="#4ADE80" transform="rotate(22 335 294)"/>
+
+    <!-- Left eye -->
+    <ellipse cx="148" cy="110" rx="39" ry="37" fill="white"/>
+    <ellipse cx="148" cy="115" rx="24" ry="24" fill="#FBBF24"/>
+    <circle  cx="148" cy="115" r="15"          fill="#1C1917"/>
+    <circle  cx="156" cy="107" r="6"           fill="white"/>
+
+    <!-- Right eye -->
+    <ellipse cx="252" cy="110" rx="39" ry="37" fill="white"/>
+    <ellipse cx="252" cy="115" rx="24" ry="24" fill="#FBBF24"/>
+    <circle  cx="252" cy="115" r="15"          fill="#1C1917"/>
+    <circle  cx="260" cy="107" r="6"           fill="white"/>
+
+    <!-- Nostrils -->
+    <ellipse cx="183" cy="172" rx="9" ry="6" fill="#16A34A"/>
+    <ellipse cx="217" cy="172" rx="9" ry="6" fill="#16A34A"/>
+
+    <!-- Open mouth cavity (dark red inside) -->
+    <path d="M 102 193
+             Q 151 171 200 168
+             Q 249 171 298 193
+             L 294 273
+             Q 247 301 200 303
+             Q 153 301 106 273 Z"
+          fill="#881337"/>
+
+    <!-- Upper teeth – 7 teeth along the top lip -->
+    <rect x="109" y="184" width="20" height="19" rx="5" fill="white"/>
+    <rect x="135" y="181" width="20" height="19" rx="5" fill="white"/>
+    <rect x="160" y="179" width="20" height="19" rx="5" fill="white"/>
+    <rect x="186" y="178" width="20" height="19" rx="5" fill="white"/>
+    <rect x="212" y="179" width="20" height="19" rx="5" fill="white"/>
+    <rect x="237" y="181" width="20" height="19" rx="5" fill="white"/>
+    <rect x="262" y="184" width="20" height="19" rx="5" fill="white"/>
+
+    <!-- Tongue -->
+    <ellipse cx="200" cy="273" rx="59" ry="23" fill="#F472B6"/>
+    <line x1="200" y1="252" x2="200" y2="294"
+          stroke="#DB2777" stroke-width="2.5"/>
+
+    <!-- Decorative belly spots -->
+    <circle cx="165" cy="293" r="12" fill="#86EFAC" opacity="0.55"/>
+    <circle cx="235" cy="300" r="10" fill="#86EFAC" opacity="0.55"/>
+    <circle cx="200" cy="308" r="8"  fill="#86EFAC" opacity="0.45"/>
+
+  </svg>
+
+  <!-- Text input sits inside the mouth -->
+  <input
+    id="question"
+    type="text"
+    maxlength="200"
+    placeholder="Spør om frosker…"
+    autocomplete="off"
+    spellcheck="false"
+    aria-label="Skriv et spørsmål om frosker"
+  />
+</div>
+
+<!-- ── Send button ──────────────────────────────────── -->
+<div class="send-area">
+  <button id="sendBtn" aria-label="Send spørsmål">🐸 Send!</button>
+</div>
+
+<!-- ── Answer area ──────────────────────────────────── -->
+<div class="response-area">
+  <div id="loading" role="status" aria-live="polite">
+    Froskemannen tenker<span class="dot">.</span><span class="dot">.</span><span class="dot">.</span>
+  </div>
+  <div id="answerCard" role="region" aria-live="polite">
+    <div class="answer-label">🐸 Froskemannen sier:</div>
+    <p id="answerText"></p>
+  </div>
+</div>
+
+<script>
+  const qInput   = document.getElementById('question');
+  const btn      = document.getElementById('sendBtn');
+  const loading  = document.getElementById('loading');
+  const card     = document.getElementById('answerCard');
+  const answerEl = document.getElementById('answerText');
+
+  async function ask() {
+    const q = qInput.value.trim();
+    if (!q) { qInput.focus(); return; }
+
+    btn.disabled = true;
+    card.classList.remove('show');
+    loading.classList.add('show');
+
+    try {
+      const res  = await fetch('/api/spor', {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body:    JSON.stringify({ sporsmal: q })
+      });
+      const data = await res.json();
+      answerEl.textContent = data.svar ?? data.feil ?? 'Noe gikk galt. Prøv igjen!';
+    } catch {
+      answerEl.textContent = 'Kvakk! Noe gikk galt. Prøv igjen!';
+    } finally {
+      loading.classList.remove('show');
+      card.classList.add('show');
+      btn.disabled = false;
+      qInput.value = '';
+      qInput.focus();
+    }
+  }
+
+  btn.addEventListener('click', ask);
+  qInput.addEventListener('keydown', e => { if (e.key === 'Enter') ask(); });
+</script>
+
+</body>
+</html>
